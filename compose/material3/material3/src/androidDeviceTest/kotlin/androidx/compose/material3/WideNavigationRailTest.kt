@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -804,5 +806,58 @@ class WideNavigationRailTest {
         rule
             .onNodeWithTag("item", useUnmergedTree = true)
             .assertTopPositionInRootIsEqualTo((railBounds.height - itemBounds.height))
+    }
+
+    @Test
+    fun content_withHeader_fitsBelowHeader() {
+        rule.setMaterialContent(lightColorScheme()) {
+            Box(Modifier.height(400.dp)) {
+                WideNavigationRail(
+                    modifier = Modifier.testTag("rail"),
+                    header = { Box(Modifier.size(10.dp)) },
+                    windowInsets = WindowInsets(0),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Box(Modifier.testTag("content").fillMaxHeight())
+                }
+            }
+        }
+
+        val railBounds = rule.onNodeWithTag("rail").getUnclippedBoundsInRoot()
+        val contentBounds = rule.onNodeWithTag("content").getUnclippedBoundsInRoot()
+
+        // The content starts `HeaderPadding` below the header and ends at the bottom of the rail.
+        contentBounds.top.assertIsEqualTo(
+            10.dp + NavigationRailBaselineItemTokens.HeaderSpaceMinimum,
+            "content top",
+        )
+        contentBounds.bottom.assertIsEqualTo(railBounds.bottom, "content bottom")
+    }
+
+    @Test
+    fun items_getTheHeightLeftByTheItemsAbove() {
+        rule.setMaterialContent(lightColorScheme()) {
+            Box(Modifier.height(400.dp)) {
+                WideNavigationRail(
+                    modifier = Modifier.testTag("rail"),
+                    header = { Box(Modifier.size(10.dp)) },
+                    windowInsets = WindowInsets(0),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Box(Modifier.testTag("first").height(100.dp))
+                    Box(Modifier.testTag("second").fillMaxHeight())
+                }
+            }
+        }
+
+        val railBounds = rule.onNodeWithTag("rail").getUnclippedBoundsInRoot()
+        val firstBounds = rule.onNodeWithTag("first").getUnclippedBoundsInRoot()
+        val secondBounds = rule.onNodeWithTag("second").getUnclippedBoundsInRoot()
+
+        secondBounds.top.assertIsEqualTo(
+            firstBounds.bottom + NavigationRailCollapsedTokens.ItemVerticalSpace,
+            "second item top",
+        )
+        secondBounds.bottom.assertIsEqualTo(railBounds.bottom, "second item bottom")
     }
 }

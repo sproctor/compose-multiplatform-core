@@ -401,7 +401,12 @@ private fun WideNavigationRailLayout(
                                 itemsMeasurables = measurables.subList(1, itemsCount)
                             // Real item count doesn't include the header.
                             itemsCount--
-                            constraintsOffset = headerPlaceable.height
+                            // The items are placed below the header and its padding, so they only
+                            // get the height left below both.
+                            if (headerPlaceable.height > 0) {
+                                constraintsOffset =
+                                    headerPlaceable.height + WNRHeaderPadding.roundToPx()
+                            }
                         }
 
                         val itemsPlaceables =
@@ -435,7 +440,9 @@ private fun WideNavigationRailLayout(
                                     expandedItemMaxWidth =
                                         maxItemWidth + WNRItemHorizontalPadding.roundToPx()
                                 }
-                                constraintsOffset = measuredItem.height
+                                // Each item gets the height the items above it have left.
+                                constraintsOffset +=
+                                    measuredItem.height + itemVerticalSpacedBy.roundToPx()
                                 itemsPlaceables.add(measuredItem)
                             }
                         }
